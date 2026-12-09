@@ -1,0 +1,60 @@
+
+name: Build STEEL FRONT 3D APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Arrange game files
+        run: |
+          mkdir -p scenes scripts build
+          cp main.tscn scenes/main.tscn
+          cp game.gd scripts/game.gd
+          cp unit.gd scripts/unit.gd
+
+      - name: Create Android export preset
+        run: |
+          cat > export_presets.cfg <<'PRESET'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/STEEL_FRONT_3D.apk"
+          encrypt_pck=false
+          encrypt_directory=false
+          [preset.0.options]
+          package/unique_name="com.steelfront3d.game"
+          package/name="STEEL FRONT 3D"
+          package/signed=false
+          version/code=1
+          version/name="0.1.0"
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          permissions/internet=true
+          PRESET
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Build APK
+        run: godot --headless --path . --export-debug Android build/STEEL_FRONT_3D.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: STEEL-FRONT-3D-APK
+          path: build/STEEL_FRONT_3D.apk
